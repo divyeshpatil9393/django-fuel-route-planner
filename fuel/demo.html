@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuel Route Planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>body{font:16px system-ui;margin:0;background:#f3f6fa;color:#17283e}main{max-width:1000px;margin:30px auto;padding:20px}header{margin-bottom:18px}h1{margin:0 0 8px}form,section{background:white;padding:20px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 12px #22334412}label{display:inline-block;margin-right:15px}input,button{padding:10px;border:1px solid #ccd5e0;border-radius:6px;font:inherit}button{background:#1463b8;color:white;cursor:pointer}#map{height:420px;border-radius:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#536779}.stats{font-size:20px;font-weight:bold}.error{color:#ad2424}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #e4e9ed}@media(max-width:650px){label{display:block;margin:10px 0}#map{height:300px}}</style>
+</head><body><main><header><h1>Fuel Route Planner</h1><small>USA road route · 500-mile range · 10 miles per gallon · estimated fuel cost</small></header>
+<form id="form"><label>Start <input id="start" value="Chicago, IL" required></label><label>Finish <input id="finish" value="New York, NY" required></label><button>Plan route</button></form>
+<section><p id="status" aria-live="polite">Enter City, ST and plan a route.</p><p id="stats" class="stats"></p><div id="map"></div></section>
+<section><h2>Fuel purchases</h2><div id="stops"></div><p id="notes"></p></section></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([39,-96],4);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+const layer=L.featureGroup().addTo(map);
+const statusEl=document.getElementById('status'),stats=document.getElementById('stats'),stops=document.getElementById('stops'),notes=document.getElementById('notes');
+function cell(row,value){const element=document.createElement('td');element.textContent=value;row.append(element);}
+document.getElementById('form').addEventListener('submit',async e=>{
+ e.preventDefault();statusEl.className='';statusEl.textContent='Calculating route...';stats.textContent='';stops.replaceChildren();notes.textContent='';layer.clearLayers();
+ try {
+  const response=await fetch('/api/route/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({start:document.getElementById('start').value,finish:document.getElementById('finish').value})});
+  const data=await response.json();if(!response.ok)throw Error(data.error);
+  const route=L.geoJSON(data.route_geojson,{style:{color:'#1268c6',weight:5}}).addTo(layer);
+  const coords=data.route_geojson.coordinates;
+  if(coords.length){L.marker([coords[0][1],coords[0][0]]).bindTooltip('Start').addTo(layer);let last=coords.at(-1);L.marker([last[1],last[0]]).bindTooltip('Destination').addTo(layer)}
+  const table=document.createElement('table');const head=document.createElement('tr');['Fuel location','Route mile','Gallons','Cost'].forEach(x=>{const th=document.createElement('th');th.textContent=x;head.append(th)});table.append(head);
+  for(const s of data.fuel_stops){const row=document.createElement('tr');[s.name,s.route_mile,s.gallons,'$'+s.cost_usd.toFixed(2)].forEach(x=>cell(row,x));table.append(row);if(s.latitude!==undefined){const text=document.createElement('span');text.textContent=s.name+' (approx. city location)';L.circleMarker([s.latitude,s.longitude],{radius:7,color:'#e06a00',fillOpacity:0.85}).bindPopup(text).addTo(layer);}}
+  stops.append(table);map.fitBounds(route.getBounds(),{padding:[20,20]});statusEl.textContent='Route found. Orange dots are approximate fuel-stop locations.';stats.textContent=data.distance_miles+' miles · '+data.gallons_required+' gal · $'+data.total_fuel_cost_usd.toFixed(2);notes.textContent=data.assumptions.join(' ');if(data.data_source==='synthetic_demo'){statusEl.textContent='DEMO ONLY: fictional fuel prices and stops. Orange dots are approximate illustrative locations.';}
+ } catch(err){statusEl.className='error';statusEl.textContent=err.message;}
+});
+</script></body></html>
