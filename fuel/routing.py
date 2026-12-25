@@ -1,4 +1,3 @@
-"""One OSRM road route request; all fuel calculations run locally."""
 import os
 from functools import lru_cache
 import requests

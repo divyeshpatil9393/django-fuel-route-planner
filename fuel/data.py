@@ -1,4 +1,3 @@
-"""Read the original fuel prices once, and resolve city/state offline."""
 import csv
 from collections import defaultdict
 from functools import lru_cache
@@ -39,7 +38,6 @@ def source_label():
 
 @lru_cache(maxsize=1)
 def stations():
-    """Repeated price observations for a truckstop use their median."""
     if source_label() == "synthetic_demo":
         result = []
         for (city, state), (lat, lon) in cities().items():

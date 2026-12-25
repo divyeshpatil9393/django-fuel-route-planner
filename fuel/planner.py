@@ -1,4 +1,3 @@
-"""Project city-centre stations onto a route, then choose cheaper fuel."""
 import math
 from collections import defaultdict
 from fuel.data import stations
@@ -16,7 +15,6 @@ def miles(a, b):
     return 3958.76 * 2 * math.asin(min(1, math.sqrt(h)))
 
 def project(point, start, end):
-    """Return fraction along a segment and approximate perpendicular miles."""
     scale = 69 * math.cos(math.radians((start[0]+end[0])/2))
     x, y = (end[1]-start[1])*scale, (end[0]-start[0])*69
     px, py = (point[1]-start[1])*scale, (point[0]-start[0])*69
@@ -25,7 +23,6 @@ def project(point, start, end):
     return t, math.hypot(px-t*x, py-t*y)
 
 def corridor_stations(geometry, route_miles, fuel_stations):
-    # Grid limits candidate checks to the nearby cities, rather than all stations.
     points = [(lat, lon) for lon, lat in geometry["coordinates"]]
     if len(points) < 2:
         return []
@@ -46,7 +43,6 @@ def corridor_stations(geometry, route_miles, fuel_stations):
                     if offset <= CORRIDOR_MILES and (station["id"] not in best or offset < best[station["id"]]["offset"]):
                         best[station["id"]] = {**station,"mile":(cumulative+fraction*length)*factor,"offset":offset}
         cumulative += length
-    # Same city centroid: cheapest listed truckstop is the candidate.
     unique = {}
     for station in best.values():
         position = (station["latitude"],station["longitude"])
@@ -55,9 +51,6 @@ def corridor_stations(geometry, route_miles, fuel_stations):
     return sorted(unique.values(), key=lambda item: item["mile"])
 
 def optimize(route_miles, candidates, origin_price, origin_label):
-    """Fixed-route greedy fueling: buy enough to reach first cheaper station;
-    if no cheaper station is reachable, fill up only as far as needed.
-    Starting tank is modeled empty, with initial fuel valued at a nearby price."""
     if route_miles <= 1e-8:
         return [], 0.0
     start = {"name": origin_label, "mile": 0.0, "price_per_gallon": origin_price,
