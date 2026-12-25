@@ -2,6 +2,12 @@
 
 A small, explainable Django API for a USA road route, estimated fuel stops and fuel cost. This is a **reference implementation** to run, review, understand and adapt before presenting it as part of your assessment. Credit AI assistance honestly if asked, and follow the employer's assessment instructions.
 
+## Live demo
+
+[Open the deployed Fuel Route Planner](https://django-fuel-route-planner.onrender.com/)
+
+The public demo uses clearly labeled synthetic fuel prices and stops. The original assessment CSV is not published; use it privately for assessment results. The free Render service may take a moment to wake up.
+
 ## 1. Run in VS Code (Windows)
 
 Extract the ZIP. Open the extracted folder in VS Code and open Terminal.
